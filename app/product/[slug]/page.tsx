@@ -21,6 +21,7 @@ import {
   stussyHoodieProducts,
   bmwTracksuitProducts,
   nikeHalfZipProducts,
+  poloHalfZipProducts,
   ShowcaseProduct,
 } from "@/data/products";
 import { supabase } from "@/lib/supabase";
@@ -117,6 +118,7 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
               if (params.slug === "tshirt-oversize-jordan-minimalist" || type === "jordan") return jordanProducts;
               if (type === "debardeur" || params.slug === "debardeur-nike-dri-fit") return debardeurProducts;
               if (type === "nike_halfzip" || params.slug === "nike-dri-fit-half-zip") return nikeHalfZipProducts;
+              if (type === "polo_halfzip" || params.slug === "ensemble-polo-ralph-lauren-half-zip") return poloHalfZipProducts;
               if (type === "bmw_tracksuit" || params.slug === "ensemble-bmw-m-tracksuit") return bmwTracksuitProducts;
               if (type === "bmw" || params.slug === "bmw-motorsport-ensemble") return bmwProducts;
               if (type === "nike_air_max" || params.slug === "nike-air-max-ensemble") return nikeAirMaxProducts;
@@ -214,6 +216,8 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
       ? debardeurProducts
       : params.slug === "nike-dri-fit-half-zip" || productData.showcaseType === "nike_halfzip"
       ? nikeHalfZipProducts
+      : params.slug === "ensemble-polo-ralph-lauren-half-zip" || productData.showcaseType === "polo_halfzip"
+      ? poloHalfZipProducts
       : productData.showcaseType === "bmw_tracksuit" || params.slug === "ensemble-bmw-m-tracksuit"
       ? bmwTracksuitProducts
       : productData.showcaseType === "bmw"

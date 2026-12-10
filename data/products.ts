@@ -542,6 +542,21 @@ export const nikeHalfZipProducts: ShowcaseProduct[] = [
   },
 ];
 
+export const poloHalfZipProducts: ShowcaseProduct[] = [
+  {
+    id: 3200,
+    name: "Ensemble Polo Ralph Lauren Demi-Zip",
+    bg: "#050505",
+    tag: "Noir",
+    swatch: "#111111",
+    desc: "Ensemble Polo Ralph Lauren Demi-Zip & Pantalon en molleton épais premium. Col montant zippé élégant et pantalon coupe droite confortable avec logo brodé Polo Ralph Lauren.",
+    review: '"طقم بولو رالف لورين روعة بزاف، القماش ثقيل والفينيسيون عالمي" — كريم ب.',
+    productType: "set",
+    image: "/products/polo_halfzip_ensemble.jpg",
+    colorName: "Noir",
+  },
+];
+
 // Simple product list for shop page and other components
 export interface Product {
   id: number;
@@ -563,11 +578,34 @@ export interface Product {
   reviewCount: number;
   stock: number;
   dateAdded: string;
-  showcaseType: "nocta" | "nocta_sweat" | "nocta_tee" | "nocta_hoodie" | "polo" | "bmw" | "jordan" | "jordan_paris" | "debardeur" | "ny" | "nike_jogger" | "adidas_snap" | "chinese_jacket" | "nike_air_max" | "stussy_hoodie" | "bmw_tracksuit" | "nike_halfzip";
+  showcaseType: "nocta" | "nocta_sweat" | "nocta_tee" | "nocta_hoodie" | "polo" | "bmw" | "jordan" | "jordan_paris" | "debardeur" | "ny" | "nike_jogger" | "adidas_snap" | "chinese_jacket" | "nike_air_max" | "stussy_hoodie" | "bmw_tracksuit" | "nike_halfzip" | "polo_halfzip";
   upsellPrice?: number;
 }
 
 export const products: Product[] = [
+  {
+    id: 32,
+    slug: "ensemble-polo-ralph-lauren-half-zip",
+    name: "Ensemble Polo Ralph Lauren Demi-Zip",
+    description: "Ensemble Polo Ralph Lauren Demi-Zip & Pantalon en molleton épais premium. Col montant zippé élégant et pantalon coupe droite confortable avec logo brodé Polo Ralph Lauren sur la poitrine et la jambe.",
+    price: 6700,
+    originalPrice: 8200,
+    bundlePrice: 12500,
+    images: [
+      "/products/polo_halfzip_ensemble.jpg",
+    ],
+    category: "ensembles",
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    colors: [{ name: "Noir", hex: "#111111" }],
+    tag: "Polo Half-Zip",
+    status: "active",
+    isFeatured: true,
+    rating: 4.9,
+    reviewCount: 42,
+    stock: 40,
+    dateAdded: "2026-12-10",
+    showcaseType: "polo_halfzip",
+  },
   {
     id: 31,
     slug: "nike-dri-fit-half-zip",
