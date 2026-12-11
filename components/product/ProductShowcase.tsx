@@ -76,7 +76,10 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({
 }) => {
   const router = useRouter();
   const showSizes = hasSizeSelector && sizesProp && sizesProp.length > 0;
-  const availableSizes = sizesProp && sizesProp.length > 0 ? sizesProp : ["S", "M", "L", "XL"];
+  const availableSizes = React.useMemo(
+    () => (sizesProp && sizesProp.length > 0 ? sizesProp : ["S", "M", "L", "XL"]),
+    [sizesProp]
+  );
   const { sendEvent } = useMetaEvents();
   const { sendTiktokEvent } = useTiktokEvents();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -131,6 +134,25 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({
   const formPhoneRef = useRef("");
 
   const item = variants[currentIndex];
+  const disabledSizesForCurrentColor = React.useMemo(
+    () => (Array.isArray(item?.disabledSizes) ? item.disabledSizes : []),
+    [item]
+  );
+  const isSizeAvailable = useCallback(
+    (s: string) => !disabledSizesForCurrentColor.includes(s),
+    [disabledSizesForCurrentColor]
+  );
+
+  // Auto-switch to an available size when switching color or when current size is deactivated
+  useEffect(() => {
+    if (!showSizes) return;
+    if (!selectedSize || !isSizeAvailable(selectedSize) || !availableSizes.includes(selectedSize)) {
+      const firstAvailable = availableSizes.find((s) => isSizeAvailable(s));
+      if (firstAvailable) {
+        setSelectedSize(firstAvailable);
+      }
+    }
+  }, [currentIndex, variants, availableSizes, showSizes, selectedSize, isSizeAvailable]);
 
   const uniqueColors = React.useMemo(() => {
     const map = new Map<string, { name: string; swatch: string; firstIdx: number }>();
@@ -674,18 +696,29 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({
             <tbody>
               {sizeChart
                 .filter((row) => !availableSizes || availableSizes.length === 0 || availableSizes.includes(row.size))
-                .map((row) => (
-                <tr
-                  key={row.size}
-                  className={`border-t border-white/5 transition-colors ${selectedSize === row.size ? "bg-accent/10" : "hover:bg-white/5"}`}
-                  onClick={() => { setSelectedSize(row.size); }}
-                >
-                  <td className={`py-2.5 px-3 text-sm font-black ${selectedSize === row.size ? "text-accent" : "text-white"}`}>{row.size}</td>
-                  <td className="py-2.5 px-3 text-[11px] text-white/60">{row.height}</td>
-                  <td className="py-2.5 px-3 text-[11px] text-white/60">{row.weight}</td>
-                  <td className="py-2.5 px-3 text-[11px] text-white/60">{row.chest}</td>
-                </tr>
-              ))}
+                .map((row) => {
+                  const rowAvailable = isSizeAvailable(row.size);
+                  return (
+                    <tr
+                      key={row.size}
+                      className={`border-t border-white/5 transition-colors ${
+                        !rowAvailable
+                          ? "opacity-35 cursor-not-allowed"
+                          : selectedSize === row.size
+                          ? "bg-accent/10 cursor-pointer"
+                          : "hover:bg-white/5 cursor-pointer"
+                      }`}
+                      onClick={() => {
+                        if (rowAvailable) setSelectedSize(row.size);
+                      }}
+                    >
+                      <td className={`py-2.5 px-3 text-sm font-black ${!rowAvailable ? "line-through text-white/40" : selectedSize === row.size ? "text-accent" : "text-white"}`}>{row.size}</td>
+                      <td className="py-2.5 px-3 text-[11px] text-white/60">{row.height}</td>
+                      <td className="py-2.5 px-3 text-[11px] text-white/60">{row.weight}</td>
+                      <td className="py-2.5 px-3 text-[11px] text-white/60">{row.chest}</td>
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
@@ -827,11 +860,28 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({
                 </button>
                 <span className="text-white/60 text-xs uppercase tracking-[0.2em] font-bold" style={{ fontFamily: "var(--font-heading)" }}>Size</span>
               </div>
-              {availableSizes.map((s) => (
-                <button key={s} onClick={() => setSelectedSize(s)} className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all ${selectedSize === s ? "bg-white text-black" : "bg-white/10 text-white hover:bg-white/20"}`} style={{ fontFamily: "var(--font-dm)" }}>
-                  {s}
-                </button>
-              ))}
+              {availableSizes.map((s) => {
+                const available = isSizeAvailable(s);
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!available}
+                    onClick={() => available && setSelectedSize(s)}
+                    title={available ? s : `${s} - غير متوفر`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all ${
+                      !available
+                        ? "bg-white/5 text-white/25 line-through cursor-not-allowed border border-white/5"
+                        : selectedSize === s
+                        ? "bg-white text-black"
+                        : "bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                    style={{ fontFamily: "var(--font-dm)" }}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
             </div>
           )}
           <div className="flex flex-col gap-3 items-end">
@@ -1185,11 +1235,28 @@ const ProductShowcase: React.FC<ProductShowcaseProps> = ({
                   </button>
                 </div>
                 <div className="flex gap-2">
-                  {availableSizes.map((s) => (
-                    <button key={s} type="button" onClick={() => setSelectedSize(s)} className={`w-10 h-10 rounded-xl flex items-center justify-center text-[13px] font-black transition-all duration-300 ${selectedSize === s ? "bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.2)]" : "bg-white/10 text-white"}`} style={{ fontFamily: "var(--font-dm)" }}>
-                      {s}
-                    </button>
-                  ))}
+                  {availableSizes.map((s) => {
+                    const available = isSizeAvailable(s);
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={!available}
+                        onClick={() => available && setSelectedSize(s)}
+                        title={available ? s : `${s} - غير متوفر`}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center text-[13px] font-black transition-all duration-300 ${
+                          !available
+                            ? "bg-white/5 text-white/25 line-through cursor-not-allowed border border-white/5"
+                            : selectedSize === s
+                            ? "bg-white text-black shadow-[0_0_15px_rgba(255,255,255,0.2)]"
+                            : "bg-white/10 text-white"
+                        }`}
+                        style={{ fontFamily: "var(--font-dm)" }}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -128,12 +128,23 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
             const baseVariants = getBaseVariants(currentProduct.showcaseType);
 
             const dbImages: string[] = data.images || [];
-            const dbColors: { name: string; hex: string; image?: string }[] = data.colors || [];
+            const dbColors: { name: string; hex: string; image?: string; active?: boolean; disabledSizes?: string[] }[] = data.colors || [];
             const dbName: string = data.name || currentProduct.name;
             const dbDesc: string = data.description || currentProduct.description;
 
             if (dbColors.length > 0) {
-              const built: ShowcaseProduct[] = dbColors.map((col, idx) => {
+              const productSizes: string[] = Array.isArray(data.sizes) ? data.sizes : currentProduct.sizes || [];
+              const activeColors = dbColors.filter((col) => {
+                if (col.active === false) return false;
+                if (productSizes.length > 0 && Array.isArray(col.disabledSizes)) {
+                  const hasAnyActiveSize = productSizes.some((s) => !col.disabledSizes!.includes(s));
+                  if (!hasAnyActiveSize) return false;
+                }
+                return true;
+              });
+              const colorsToBuild = activeColors.length > 0 ? activeColors : dbColors;
+
+              const built: ShowcaseProduct[] = colorsToBuild.map((col, idx) => {
                 const base = baseVariants[idx] || baseVariants[0];
                 const matchedImage = col.image || dbImages[idx] || dbImages[0] || base?.image || "";
                 return {
@@ -145,6 +156,7 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
                   colorName: col.name,
                   tag: col.name,
                   swatch: col.hex,
+                  disabledSizes: Array.isArray(col.disabledSizes) ? col.disabledSizes : [],
                 };
               });
               setDynamicVariants(built);
@@ -250,9 +262,9 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
       }
       sizes={productData.sizes}
       hasColorSelector={
-        (productData.colors && productData.colors.length > 1) ||
+        (productData.colors && productData.colors.filter((c) => c.active !== false).length > 1) ||
         (
-          !productData.colors &&
+          (!productData.colors || productData.colors.length === 0) &&
           productData.slug !== "nike-nocta-zip-hoodie-ensemble" &&
           productData.slug !== "ensemble-stussy-hoodie" &&
           productData.slug !== "ensemble-stussy-hoodie-marron" &&

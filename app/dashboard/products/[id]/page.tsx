@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, Save, ImagePlus, X, Trash2, Plus, Check } from "lucide-react";
+import { ArrowLeft, Save, ImagePlus, X, Trash2, Plus, Check, Eye, EyeOff } from "lucide-react";
 import { fetchProducts, updateProduct as apiUpdateProduct, deleteProduct, createHistory } from "@/lib/api";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
@@ -12,6 +12,8 @@ interface ProductColor {
   name: string;
   hex: string;
   image?: string;
+  active?: boolean;
+  disabledSizes?: string[];
 }
 
 interface Product {
@@ -80,7 +82,17 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
         setPrice(p.price);
         setBundlePrice(p.bundle_price);
         setSizes(Array.isArray(p.sizes) ? [...p.sizes] : []);
-        setColors(Array.isArray(p.colors) ? (p.colors as ProductColor[]).map((c: ProductColor) => ({ name: c.name || "Noir", hex: c.hex || "#111111", image: c.image })) : []);
+        setColors(
+          Array.isArray(p.colors)
+            ? (p.colors as ProductColor[]).map((c: ProductColor) => ({
+                name: c.name || "Noir",
+                hex: c.hex || "#111111",
+                image: c.image,
+                active: c.active !== false,
+                disabledSizes: Array.isArray(c.disabledSizes) ? c.disabledSizes : [],
+              }))
+            : []
+        );
         setImages(Array.isArray(p.images) ? [...p.images] : []);
         setStock(p.stock);
         setStatus(p.status);
@@ -184,7 +196,7 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
     const cHex = (hexToAdd || newColorHex).trim() || "#111111";
     if (!cName) return;
     if (colors.some((c) => c.name.toLowerCase() === cName.toLowerCase())) return;
-    setColors([...colors, { name: cName, hex: cHex }]);
+    setColors([...colors, { name: cName, hex: cHex, active: true, disabledSizes: [] }]);
     setNewColorName("");
     setNewColorHex("#111111");
   };
@@ -195,6 +207,28 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
 
   const updateColor = (index: number, updates: Partial<ProductColor>) => {
     setColors(colors.map((c, i) => (i === index ? { ...c, ...updates } : c)));
+  };
+
+  const toggleColorActive = (index: number) => {
+    setColors(
+      colors.map((c, i) =>
+        i === index ? { ...c, active: c.active === false ? true : false } : c
+      )
+    );
+  };
+
+  const toggleColorSize = (index: number, size: string) => {
+    setColors(
+      colors.map((c, i) => {
+        if (i !== index) return c;
+        const currentDisabled = Array.isArray(c.disabledSizes) ? c.disabledSizes : [];
+        const isDisabled = currentDisabled.includes(size);
+        const nextDisabled = isDisabled
+          ? currentDisabled.filter((s) => s !== size)
+          : [...currentDisabled, size];
+        return { ...c, disabledSizes: nextDisabled };
+      })
+    );
   };
 
   const addImage = () => {
@@ -326,70 +360,131 @@ export default function EditProductPage({ params }: { params: { id: string } }) 
 
             {/* Existing Colors List */}
             {colors.length > 0 ? (
-              <div className="flex flex-col gap-2.5">
-                {colors.map((color, idx) => (
-                  <div key={idx} className="flex flex-wrap items-center gap-2.5 bg-white/[0.03] hover:bg-white/[0.05] border border-white/10 rounded-xl p-2.5 transition-all">
-                    {/* Visual Color Swatch & Native Color Picker */}
+              <div className="flex flex-col gap-3">
+                {colors.map((color, idx) => {
+                  const isColorActive = color.active !== false;
+                  const disabledList = Array.isArray(color.disabledSizes) ? color.disabledSizes : [];
+                  const activeSizesCount = sizes.filter((s) => !disabledList.includes(s)).length;
+
+                  return (
                     <div
-                      className="relative w-8 h-8 rounded-full border border-white/30 shadow-md shrink-0 overflow-hidden cursor-pointer group"
-                      style={{ backgroundColor: color.hex }}
+                      key={idx}
+                      className={`flex flex-col gap-2.5 border rounded-xl p-3 transition-all ${
+                        isColorActive
+                          ? "bg-white/[0.03] hover:bg-white/[0.05] border-white/10"
+                          : "bg-red-500/[0.03] border-red-500/20 opacity-65"
+                      }`}
                     >
-                      <input
-                        type="color"
-                        value={color.hex}
-                        onChange={(e) => updateColor(idx, { hex: e.target.value })}
-                        title="Cliquer pour changer la couleur"
-                        className="opacity-0 absolute inset-0 cursor-pointer w-full h-full"
-                      />
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {/* Visual Color Swatch & Native Color Picker */}
+                        <div
+                          className="relative w-8 h-8 rounded-full border border-white/30 shadow-md shrink-0 overflow-hidden cursor-pointer group"
+                          style={{ backgroundColor: color.hex }}
+                        >
+                          <input
+                            type="color"
+                            value={color.hex}
+                            onChange={(e) => updateColor(idx, { hex: e.target.value })}
+                            title="Cliquer pour changer la couleur"
+                            className="opacity-0 absolute inset-0 cursor-pointer w-full h-full"
+                          />
+                        </div>
+
+                        {/* Color Name */}
+                        <input
+                          type="text"
+                          value={color.name}
+                          onChange={(e) => updateColor(idx, { name: e.target.value })}
+                          placeholder="Nom (ex: Noir, Blanc, Gris)"
+                          className="flex-1 min-w-[120px] bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-medium focus:outline-none focus:border-accent/50 transition-all"
+                        />
+
+                        {/* Hex Code */}
+                        <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-gray-300 font-mono">
+                          <span>#</span>
+                          <input
+                            type="text"
+                            value={color.hex.replace("#", "")}
+                            onChange={(e) => updateColor(idx, { hex: e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}` })}
+                            className="w-16 bg-transparent text-xs text-gray-200 font-mono focus:outline-none"
+                          />
+                        </div>
+
+                        {/* Image Link (Optional) */}
+                        {images.length > 0 && (
+                          <select
+                            value={color.image || ""}
+                            onChange={(e) => updateColor(idx, { image: e.target.value || undefined })}
+                            className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-accent/50 max-w-[130px] truncate"
+                          >
+                            <option value="" className="bg-[#111]">Image par défaut</option>
+                            {images.map((img, i) => (
+                              <option key={img} value={img} className="bg-[#111]">
+                                Image {i + 1}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+
+                        {/* Activate / Deactivate Color Toggle */}
+                        <button
+                          type="button"
+                          onClick={() => toggleColorActive(idx)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                            isColorActive
+                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                              : "bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25"
+                          }`}
+                          title={isColorActive ? "Désactiver cette couleur (sans la supprimer)" : "Réactiver cette couleur"}
+                        >
+                          {isColorActive ? <Eye size={13} /> : <EyeOff size={13} />}
+                          <span>{isColorActive ? "Actif" : "Désactivé"}</span>
+                        </button>
+
+                        {/* Delete Color */}
+                        <button
+                          type="button"
+                          onClick={() => removeColor(idx)}
+                          className="p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                          title="Supprimer la couleur"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+
+                      {/* Per-Color Sizes Activation/Deactivation */}
+                      {sizes.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/5">
+                          <span className="text-[11px] text-gray-400 font-medium mr-1">
+                            Tailles ({activeSizesCount}/{sizes.length}):
+                          </span>
+                          {sizes.map((size) => {
+                            const isSizeDisabled = disabledList.includes(size);
+                            return (
+                              <button
+                                key={size}
+                                type="button"
+                                onClick={() => toggleColorSize(idx, size)}
+                                title={
+                                  isSizeDisabled
+                                    ? `Réactiver la taille ${size} pour ${color.name}`
+                                    : `Désactiver la taille ${size} pour ${color.name}`
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all active:scale-95 ${
+                                  isSizeDisabled
+                                    ? "bg-red-500/10 text-red-400/75 border-red-500/25 line-through hover:bg-red-500/20"
+                                    : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25"
+                                }`}
+                              >
+                                {size}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-
-                    {/* Color Name */}
-                    <input
-                      type="text"
-                      value={color.name}
-                      onChange={(e) => updateColor(idx, { name: e.target.value })}
-                      placeholder="Nom (ex: Noir, Blanc, Gris)"
-                      className="flex-1 min-w-[120px] bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-medium focus:outline-none focus:border-accent/50 transition-all"
-                    />
-
-                    {/* Hex Code */}
-                    <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-gray-300 font-mono">
-                      <span>#</span>
-                      <input
-                        type="text"
-                        value={color.hex.replace("#", "")}
-                        onChange={(e) => updateColor(idx, { hex: e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}` })}
-                        className="w-16 bg-transparent text-xs text-gray-200 font-mono focus:outline-none"
-                      />
-                    </div>
-
-                    {/* Image Link (Optional) */}
-                    {images.length > 0 && (
-                      <select
-                        value={color.image || ""}
-                        onChange={(e) => updateColor(idx, { image: e.target.value || undefined })}
-                        className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-accent/50 max-w-[130px] truncate"
-                      >
-                        <option value="" className="bg-[#111]">Image par défaut</option>
-                        {images.map((img, i) => (
-                          <option key={img} value={img} className="bg-[#111]">
-                            Image {i + 1}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {/* Delete Color */}
-                    <button
-                      type="button"
-                      onClick={() => removeColor(idx)}
-                      className="p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                      title="Supprimer la couleur"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <p className="text-xs text-gray-500 italic">Aucune couleur configurée. Ajoute une couleur ci-dessous.</p>

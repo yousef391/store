@@ -9,6 +9,7 @@ export interface ShowcaseProduct {
   productType: string;
   image: string;
   colorName: string;
+  disabledSizes?: string[];
 }
 
 export const noctaProducts: ShowcaseProduct[] = [
@@ -570,7 +571,7 @@ export interface Product {
   images: string[];
   category: string;
   sizes: string[];
-  colors: { name: string; hex: string }[];
+  colors: { name: string; hex: string; active?: boolean; disabledSizes?: string[] }[];
   tag: string | null;
   status: "active" | "out_of_stock" | "draft";
   isFeatured: boolean;

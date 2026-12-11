@@ -20,7 +20,7 @@ interface Product {
   images: string[];
   category: string;
   sizes: string[];
-  colors?: { name: string; hex: string }[];
+  colors?: { name: string; hex: string; active?: boolean; disabledSizes?: string[] }[];
   status: string;
   stock: number;
 }
@@ -148,9 +148,11 @@ export default function ProductsPage() {
                     {product.colors.map((c, i) => (
                       <span
                         key={i}
-                        className="w-3.5 h-3.5 rounded-full border border-white/20 inline-block shadow-sm"
+                        className={`w-3.5 h-3.5 rounded-full border border-white/20 inline-block shadow-sm ${
+                          c.active === false ? "opacity-30 ring-1 ring-red-500/50" : ""
+                        }`}
                         style={{ backgroundColor: c.hex }}
-                        title={c.name}
+                        title={c.active === false ? `${c.name} (Désactivé)` : c.name}
                       />
                     ))}
                     <span className="text-[10px] text-gray-500 ml-1">
@@ -219,9 +221,11 @@ export default function ProductsPage() {
                           {product.colors.map((c, i) => (
                             <span
                               key={i}
-                              className="w-3 h-3 rounded-full border border-white/20 inline-block shrink-0 shadow-sm"
+                              className={`w-3 h-3 rounded-full border border-white/20 inline-block shrink-0 shadow-sm ${
+                                c.active === false ? "opacity-30 ring-1 ring-red-500/50" : ""
+                              }`}
                               style={{ backgroundColor: c.hex }}
-                              title={c.name}
+                              title={c.active === false ? `${c.name} (Désactivé)` : c.name}
                             />
                           ))}
                         </div>
