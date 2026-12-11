@@ -27,48 +27,38 @@ export default function BestSellers() {
   const { ref, isVisible } = useScrollAnimation();
   const { t } = useI18n();
 
-  const [featured, setFeatured] = useState<DisplayProduct[]>(
-    staticProducts.filter((p) => p.isFeatured)
-  );
+  const [featured, setFeatured] = useState<DisplayProduct[]>([]);
 
   useEffect(() => {
     fetchProducts()
       .then((data) => {
-        if (data && data.length > 0) {
-          const dbMap = new Map(data.map((p: Record<string, unknown>) => [p.id as number, p]));
-          const mapped: DisplayProduct[] = staticProducts.map((sp) => {
-            const dbP = dbMap.get(sp.id);
-            if (dbP) {
+        if (data) {
+          const staticMap = new Map(staticProducts.map((sp) => [sp.id, sp]));
+          const fromDb: DisplayProduct[] = data
+            .filter((dbP: Record<string, unknown>) => (dbP.status as string) !== "draft")
+            .map((dbP: Record<string, unknown>) => {
+              const sp = staticMap.get(dbP.id as number);
               return {
-                id: sp.id,
-                slug: (dbP.slug as string) || sp.slug,
-                name: (dbP.name as string) || sp.name,
-                images: (dbP.images as string[]) || sp.images,
-                tag: (dbP.tag as string) || sp.tag || null,
-                price: (dbP.price as number) || sp.price,
-                originalPrice: (dbP.original_price as number) || sp.originalPrice,
-                rating: (dbP.rating as number) ?? sp.rating ?? 4.8,
-                reviewCount: (dbP.review_count as number) ?? sp.reviewCount ?? 0,
-                isFeatured: dbP.is_featured != null ? (dbP.is_featured as boolean) : sp.isFeatured,
+                id: dbP.id as number,
+                slug: (dbP.slug as string) || sp?.slug || "",
+                name: (dbP.name as string) || sp?.name || "",
+                images: (dbP.images as string[]) || sp?.images || [],
+                tag: (dbP.tag as string) || sp?.tag || null,
+                price: (dbP.price as number) || sp?.price || 0,
+                originalPrice: (dbP.original_price as number) || sp?.originalPrice,
+                rating: (dbP.rating as number) ?? sp?.rating ?? 4.8,
+                reviewCount: (dbP.review_count as number) ?? sp?.reviewCount ?? 0,
+                isFeatured: dbP.is_featured != null ? (dbP.is_featured as boolean) : (sp?.isFeatured ?? false),
               };
-            }
-            return {
-              id: sp.id,
-              slug: sp.slug,
-              name: sp.name,
-              images: sp.images,
-              tag: sp.tag || null,
-              price: sp.price,
-              originalPrice: sp.originalPrice,
-              rating: sp.rating ?? 4.8,
-              reviewCount: sp.reviewCount ?? 0,
-              isFeatured: sp.isFeatured,
-            };
-          });
-          setFeatured(mapped.filter((p) => p.isFeatured));
+            });
+          setFeatured(fromDb.filter((p) => p.isFeatured));
+        } else {
+          setFeatured(staticProducts.filter((p) => p.isFeatured));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setFeatured(staticProducts.filter((p) => p.isFeatured));
+      });
   }, []);
 
   return (

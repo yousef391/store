@@ -35,51 +35,47 @@ interface ShopProduct {
 export default function ShopPage() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("featured");
-  const [productList, setProductList] = useState<ShopProduct[]>(
-    staticProducts.map((p) => ({ ...p }))
-  );
+  const [productList, setProductList] = useState<ShopProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const { t } = useI18n();
 
-  // Fetch products from Supabase (merges with static data)
+  // Fetch products from Supabase as single source of truth
   useEffect(() => {
     fetchProducts()
       .then((data) => {
-        if (data && data.length > 0) {
-          const dbMap = new Map(data.map((p: Record<string, unknown>) => [p.id as number, p]));
-
-          // Start with static products, override with DB data when available
-          const merged: ShopProduct[] = staticProducts.map((sp) => {
-            const p = dbMap.get(sp.id);
-            if (p) {
-              return {
-                id: p.id as number,
-                slug: p.slug as string,
-                name: p.name as string,
-                description: p.description as string,
-                price: p.price as number,
-                originalPrice: (p.original_price as number) || sp.originalPrice,
-                bundlePrice: (p.bundle_price as number) || 0,
-                images: (p.images as string[]) || [],
-                category: (p.category as string) || "",
-                tag: (p.tag as string) || sp.tag || null,
-                status: (p.status as string) || "active",
-                isFeatured: p.is_featured != null ? (p.is_featured as boolean) : sp.isFeatured,
-                rating: (p.rating as number) ?? sp.rating ?? 4.8,
-                reviewCount: (p.review_count as number) ?? sp.reviewCount ?? 0,
-                stock: (p.stock as number) || 0,
-                dateAdded: (p.date_added as string) || sp.dateAdded || "2025-01-01",
-              };
-            }
-            // Product not in DB yet — use static data as-is
-            return { ...sp };
+        if (data) {
+          const staticMap = new Map(staticProducts.map((sp) => [sp.id, sp]));
+          const fromDb: ShopProduct[] = data.map((p: Record<string, unknown>) => {
+            const sp = staticMap.get(p.id as number);
+            return {
+              id: p.id as number,
+              slug: p.slug as string,
+              name: p.name as string,
+              description: (p.description as string) || "",
+              price: p.price as number,
+              originalPrice: (p.original_price as number) || sp?.originalPrice,
+              bundlePrice: (p.bundle_price as number) || 0,
+              images: (p.images as string[]) || [],
+              category: (p.category as string) || "",
+              tag: (p.tag as string) || sp?.tag || null,
+              status: (p.status as string) || "active",
+              isFeatured: p.is_featured != null ? (p.is_featured as boolean) : (sp?.isFeatured ?? true),
+              rating: (p.rating as number) ?? sp?.rating ?? 4.8,
+              reviewCount: (p.review_count as number) ?? sp?.reviewCount ?? 0,
+              stock: (p.stock as number) || 0,
+              dateAdded: (p.date_added as string) || sp?.dateAdded || "2025-01-01",
+            };
           });
-
-          setProductList(merged);
+          setProductList(fromDb);
+        } else {
+          setProductList(staticProducts.map((p) => ({ ...p })));
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        setProductList(staticProducts.map((p) => ({ ...p })));
+        setLoading(false);
+      });
   }, []);
 
   const filtered = useMemo(() => {

@@ -34,7 +34,7 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
   const [dynamicVariants, setDynamicVariants] = useState<ShowcaseProduct[] | null>(null);
   const [zonePrices, setZonePrices] = useState<Record<number, number> | undefined>(undefined);
   const [stopdeskZonePrices, setStopdeskZonePrices] = useState<Record<number, number> | undefined>(undefined);
-  const [loading, setLoading] = useState(!staticProduct);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     console.log("[ProductPage] decodedSlug:", decodedSlug, "staticProduct:", staticProduct?.name);
@@ -88,8 +88,79 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
             .eq("product_id", data.id)
             .order("sort_order");
 
-          const dbImagesList: string[] = data.images || [];
-          if (dbVariants && dbVariants.length >= dbImagesList.length && dbVariants.length > 0) {
+          const dbImages: string[] = data.images || [];
+          const dbColors: { name: string; hex: string; image?: string; active?: boolean; disabledSizes?: string[] }[] = data.colors || [];
+          const dbName: string = data.name || currentProduct.name;
+          const dbDesc: string = data.description || currentProduct.description;
+
+          const getBaseVariants = (type: string) => {
+            if (params.slug === "chinese-jacket" || params.slug === "veste-chinese-style-importation" || type === "chinese_jacket") return chineseJacketProducts;
+            if (params.slug === "pantalon-track-adidas-3-stripes-snap" || type === "adidas_snap") return adidasSnapProducts;
+            if (params.slug === "pantalon-jogger-nike-straight-leg" || type === "nike_jogger") return nikeJoggerProducts;
+            if (params.slug === "ensemble-ny-yankees-heavy-fleece" || type === "ny") return nyProducts;
+            if (params.slug === "pull-polo-jordan-paris-jacquard" || type === "jordan_paris") return jordanParisProducts;
+            if (params.slug === "ensemble-polo-ralph-lauren-premium" || type === "polo") return poloProducts;
+            if (params.slug === "nike-nocta-zip-hoodie-ensemble" || type === "nocta_hoodie") return noctaHoodieProducts;
+            if (params.slug === "nike-nocta-sweatshirt-ensemble" || type === "nocta_sweat") return noctaSweatProducts;
+            if (params.slug === "nike-nocta-tshirt-pantalon-ensemble" || type === "nocta_tee") return noctaTeeEnsembleProducts;
+            if (params.slug === "tshirt-oversize-jordan-minimalist" || type === "jordan") return jordanProducts;
+            if (type === "debardeur" || params.slug === "debardeur-nike-dri-fit") return debardeurProducts;
+            if (type === "nike_halfzip" || params.slug === "nike-dri-fit-half-zip") return nikeHalfZipProducts;
+            if (type === "polo_halfzip" || params.slug === "ensemble-polo-ralph-lauren-half-zip") return poloHalfZipProducts;
+            if (type === "bmw_tracksuit" || params.slug === "ensemble-bmw-m-tracksuit") return bmwTracksuitProducts;
+            if (type === "bmw" || params.slug === "bmw-motorsport-ensemble") return bmwProducts;
+            if (type === "nike_air_max" || params.slug === "nike-air-max-ensemble") return nikeAirMaxProducts;
+            if (type === "stussy_hoodie" || params.slug === "ensemble-stussy-hoodie" || params.slug === "ensemble-stussy-hoodie-marron") return stussyHoodieProducts;
+            return noctaProducts;
+          };
+          const baseVariants = getBaseVariants(currentProduct.showcaseType);
+
+          if (dbColors.length > 0) {
+            // Always prioritize products.colors from dashboard so edits, deactivations, and per-color sizes reflect live
+            const productSizes: string[] = Array.isArray(data.sizes) ? data.sizes : currentProduct.sizes || [];
+            const activeColors = dbColors.filter((col) => {
+              if (col.active === false) return false;
+              if (productSizes.length > 0 && Array.isArray(col.disabledSizes)) {
+                const hasAnyActiveSize = productSizes.some((s) => !col.disabledSizes!.includes(s));
+                if (!hasAnyActiveSize) return false;
+              }
+              return true;
+            });
+            const colorsToBuild = activeColors.length > 0 ? activeColors : dbColors;
+
+            const built: ShowcaseProduct[] = colorsToBuild.map((col, idx) => {
+              const matchedDbVar =
+                (dbVariants || []).find(
+                  (v: Record<string, unknown>) =>
+                    typeof v.color_name === "string" &&
+                    v.color_name.toLowerCase() === col.name.toLowerCase()
+                ) || (dbVariants || [])[idx];
+              const base = baseVariants[idx] || baseVariants[0];
+              const matchedImage =
+                col.image ||
+                (matchedDbVar?.image as string) ||
+                dbImages[idx] ||
+                dbImages[0] ||
+                base?.image ||
+                "";
+
+              return {
+                ...base,
+                id: (matchedDbVar?.id as number) || (base?.id || 1000) + idx * 100,
+                name: dbName,
+                bg: (matchedDbVar?.bg as string) || base?.bg || "#050505",
+                desc: (matchedDbVar?.description as string) || dbDesc,
+                review: (matchedDbVar?.review as string) || base?.review || "",
+                productType: (matchedDbVar?.product_type as string) || base?.productType || "set",
+                image: matchedImage,
+                colorName: col.name,
+                tag: col.name,
+                swatch: col.hex,
+                disabledSizes: Array.isArray(col.disabledSizes) ? col.disabledSizes : [],
+              };
+            });
+            setDynamicVariants(built);
+          } else if (dbVariants && dbVariants.length > 0) {
             const built: ShowcaseProduct[] = dbVariants.map((v: Record<string, unknown>) => ({
               id: v.id as number,
               name: (v.name as string) || data.name,
@@ -103,77 +174,21 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
               colorName: (v.color_name as string) || "Noir",
             }));
             setDynamicVariants(built);
-          } else {
-            // Build dynamic variants from DB images so edits are reflected
-            const getBaseVariants = (type: string) => {
-              if (params.slug === "chinese-jacket" || params.slug === "veste-chinese-style-importation" || type === "chinese_jacket") return chineseJacketProducts;
-              if (params.slug === "pantalon-track-adidas-3-stripes-snap" || type === "adidas_snap") return adidasSnapProducts;
-              if (params.slug === "pantalon-jogger-nike-straight-leg" || type === "nike_jogger") return nikeJoggerProducts;
-              if (params.slug === "ensemble-ny-yankees-heavy-fleece" || type === "ny") return nyProducts;
-              if (params.slug === "pull-polo-jordan-paris-jacquard" || type === "jordan_paris") return jordanParisProducts;
-              if (params.slug === "ensemble-polo-ralph-lauren-premium" || type === "polo") return poloProducts;
-              if (params.slug === "nike-nocta-zip-hoodie-ensemble" || type === "nocta_hoodie") return noctaHoodieProducts;
-              if (params.slug === "nike-nocta-sweatshirt-ensemble" || type === "nocta_sweat") return noctaSweatProducts;
-              if (params.slug === "nike-nocta-tshirt-pantalon-ensemble" || type === "nocta_tee") return noctaTeeEnsembleProducts;
-              if (params.slug === "tshirt-oversize-jordan-minimalist" || type === "jordan") return jordanProducts;
-              if (type === "debardeur" || params.slug === "debardeur-nike-dri-fit") return debardeurProducts;
-              if (type === "nike_halfzip" || params.slug === "nike-dri-fit-half-zip") return nikeHalfZipProducts;
-              if (type === "polo_halfzip" || params.slug === "ensemble-polo-ralph-lauren-half-zip") return poloHalfZipProducts;
-              if (type === "bmw_tracksuit" || params.slug === "ensemble-bmw-m-tracksuit") return bmwTracksuitProducts;
-              if (type === "bmw" || params.slug === "bmw-motorsport-ensemble") return bmwProducts;
-              if (type === "nike_air_max" || params.slug === "nike-air-max-ensemble") return nikeAirMaxProducts;
-              if (type === "stussy_hoodie" || params.slug === "ensemble-stussy-hoodie" || params.slug === "ensemble-stussy-hoodie-marron") return stussyHoodieProducts;
-              return noctaProducts;
-            };
-            const baseVariants = getBaseVariants(currentProduct.showcaseType);
-
-            const dbImages: string[] = data.images || [];
-            const dbColors: { name: string; hex: string; image?: string; active?: boolean; disabledSizes?: string[] }[] = data.colors || [];
-            const dbName: string = data.name || currentProduct.name;
-            const dbDesc: string = data.description || currentProduct.description;
-
-            if (dbColors.length > 0) {
-              const productSizes: string[] = Array.isArray(data.sizes) ? data.sizes : currentProduct.sizes || [];
-              const activeColors = dbColors.filter((col) => {
-                if (col.active === false) return false;
-                if (productSizes.length > 0 && Array.isArray(col.disabledSizes)) {
-                  const hasAnyActiveSize = productSizes.some((s) => !col.disabledSizes!.includes(s));
-                  if (!hasAnyActiveSize) return false;
-                }
-                return true;
-              });
-              const colorsToBuild = activeColors.length > 0 ? activeColors : dbColors;
-
-              const built: ShowcaseProduct[] = colorsToBuild.map((col, idx) => {
-                const base = baseVariants[idx] || baseVariants[0];
-                const matchedImage = col.image || dbImages[idx] || dbImages[0] || base?.image || "";
-                return {
-                  ...base,
-                  id: (base?.id || 1000) + idx * 100,
-                  name: dbName,
-                  desc: dbDesc,
-                  image: matchedImage,
-                  colorName: col.name,
-                  tag: col.name,
-                  swatch: col.hex,
-                  disabledSizes: Array.isArray(col.disabledSizes) ? col.disabledSizes : [],
-                };
-              });
-              setDynamicVariants(built);
-            } else if (dbImages.length > 0) {
-              const built: ShowcaseProduct[] = dbImages.map((img, idx) => {
-                const base = baseVariants[idx] || baseVariants[0];
-                return {
-                  ...base,
-                  id: base.id + idx * 100,
-                  name: dbName,
-                  desc: dbDesc,
-                  image: img,
-                };
-              });
-              setDynamicVariants(built);
-            }
+          } else if (dbImages.length > 0) {
+            const built: ShowcaseProduct[] = dbImages.map((img, idx) => {
+              const base = baseVariants[idx] || baseVariants[0];
+              return {
+                ...base,
+                id: base.id + idx * 100,
+                name: dbName,
+                desc: dbDesc,
+                image: img,
+              };
+            });
+            setDynamicVariants(built);
           }
+        } else if (productRes.error?.code === "PGRST116") {
+          setProductData(undefined);
         } else if (staticProduct) {
           setProductData(staticProduct);
         }
