@@ -90,8 +90,8 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
 
           const dbImages: string[] = data.images || [];
           const dbColors: { name: string; hex: string; image?: string; active?: boolean; disabledSizes?: string[] }[] = data.colors || [];
-          const dbName: string = data.name || currentProduct.name;
-          const dbDesc: string = data.description || currentProduct.description;
+          const dbName: string = data.name ?? currentProduct.name ?? "";
+          const dbDesc: string = data.description ?? "";
 
           const getBaseVariants = (type: string) => {
             if (params.slug === "chinese-jacket" || params.slug === "veste-chinese-style-importation" || type === "chinese_jacket") return chineseJacketProducts;
@@ -149,7 +149,7 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
                 id: (matchedDbVar?.id as number) || (base?.id || 1000) + idx * 100,
                 name: dbName,
                 bg: (matchedDbVar?.bg as string) || base?.bg || "#050505",
-                desc: (matchedDbVar?.description as string) || dbDesc,
+                desc: dbDesc,
                 review: (matchedDbVar?.review as string) || base?.review || "",
                 productType: (matchedDbVar?.product_type as string) || base?.productType || "set",
                 image: matchedImage,
@@ -163,11 +163,11 @@ export default function ProductPage({ params }: { params: { slug: string } }) {
           } else if (dbVariants && dbVariants.length > 0) {
             const built: ShowcaseProduct[] = dbVariants.map((v: Record<string, unknown>) => ({
               id: v.id as number,
-              name: (v.name as string) || data.name,
+              name: dbName || (v.name as string),
               bg: (v.bg as string) || "#0a0a0a",
               tag: (v.tag as string) || (v.color_name as string) || "Noir",
               swatch: (v.swatch as string) || "#111111",
-              desc: (v.description as string) || data.description,
+              desc: dbDesc,
               review: (v.review as string) || "",
               productType: (v.product_type as string) || "set",
               image: (v.image as string) || (data.images && data.images[0]) || "",
