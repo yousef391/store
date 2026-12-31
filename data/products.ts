@@ -585,6 +585,29 @@ export interface Product {
 
 export const products: Product[] = [
   {
+    id: 39,
+    slug: "ensemble-stone-island-noir",
+    name: "Ensemble Stone Island",
+    description: "Ensemble Stone Island technique veste coupe-vent zippée à capuche & pantalon cargo assorti. Tissu nylon froissé déperlant haute qualité avec passepoils réfléchissants blancs et badge boussole Stone Island sur la manche et la poche cargo.",
+    price: 8200,
+    originalPrice: 9800,
+    bundlePrice: 15500,
+    images: [
+      "/products/stone_island_ensemble.jpg",
+    ],
+    category: "ensembles",
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    colors: [{ name: "Noir", hex: "#111111", active: true, disabledSizes: [] }],
+    tag: "Stone Island",
+    status: "active",
+    isFeatured: true,
+    rating: 4.9,
+    reviewCount: 36,
+    stock: 40,
+    dateAdded: "2026-12-31",
+    showcaseType: "nocta",
+  },
+  {
     id: 32,
     slug: "ensemble-polo-ralph-lauren-half-zip",
     name: "Ensemble Polo Ralph Lauren Demi-Zip",
